@@ -13,6 +13,8 @@ typedef struct inode {
   int mode;  // permission & type
   int size;  // bytes
   int block; // single block pointer (if max file size <= 4K)
+  int direct[11]; // 11 direct block pointers
+  int indirect; // num of indirect blocks
 } inode_t;
 
 void print_inode(inode_t *node);
