@@ -16,9 +16,9 @@
 // implementation for: man 2 access
 // Checks if a file exists.
 int nufs_access(const char *path, int mask) {
-  int rv = storage_stat(path, &(struct stat){});
-  printf("access(%s, %04o) -> %d\n", path, mask, rv);
-  return rv;
+    printf("access(%s, %04o) -> 0\n", path, mask);
+    return 0;
+
   /*int rv = 0;
 
   // Only the root directory and our simulated file are accessible for now...

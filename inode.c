@@ -169,7 +169,7 @@ int shrink_inode(inode_t *node, int size)
 // print inode
 void print_inode(inode_t *node)
 {
-    printf("inode: mode=%o size=%d blocks=%d refs=%d\n",
+    printf("inode: mode=%o size=%d block=%d refs=%d\n",
            node->mode, node->size, node->block, node->refs);
     for (int i = 0; i < 11; i++)
     {
