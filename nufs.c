@@ -82,9 +82,6 @@ int nufs_unlink(const char *path) {
   int rv = storage_unlink(path);
   printf("unlink(%s) -> %d\n", path, rv);
   return rv;
-  /*int rv = -1;
-  printf("unlink(%s) -> %d\n", path, rv);
-  return rv;*/
 }
 
 int nufs_link(const char *from, const char *to) {
@@ -97,9 +94,6 @@ int nufs_rmdir(const char *path) {
   int rv = storage_unlink(path);
   printf("rmdir(%s) -> %d\n", path, rv);
   return rv;
-  /*int rv = -1;
-  printf("rmdir(%s) -> %d\n", path, rv);
-  return rv;*/
 }
 
 // implements: man 2 rename
@@ -108,9 +102,6 @@ int nufs_rename(const char *from, const char *to) {
   int rv = storage_rename(from, to);
   printf("rename(%s => %s) -> %d\n", from, to, rv);
   return rv;
-  /*int rv = -1;
-  printf("rename(%s => %s) -> %d\n", from, to, rv);
-  return rv;*/
 }
 
 int nufs_chmod(const char *path, mode_t mode) {
@@ -123,9 +114,6 @@ int nufs_truncate(const char *path, off_t size) {
   int rv = storage_truncate(path, size);
   printf("truncate(%s, %ld bytes) -> %d\n", path, size, rv);
   return rv;
-  /*int rv = -1;
-  printf("truncate(%s, %ld bytes) -> %d\n", path, size, rv);
-  return rv;*/
 }
 
 // This is called on open, but doesn't need to do much
@@ -136,9 +124,6 @@ int nufs_open(const char *path, struct fuse_file_info *fi) {
   int rv = storage_stat(path, &(struct stat){});
   printf("open(%s) -> %d\n", path, rv);
   return rv;
-  /*int rv = 0;
-  printf("open(%s) -> %d\n", path, rv);
-  return rv;*/
 }
 
 // Actually read data
@@ -147,10 +132,6 @@ int nufs_read(const char *path, char *buf, size_t size, off_t offset,
   int rv = storage_read(path, buf, size, offset);
   printf("read(%s, %ld bytes, @+%ld) -> %d\n", path, size, offset, rv);
   return rv;
-  /*int rv = 6;
-  strcpy(buf, "hello\n");
-  printf("read(%s, %ld bytes, @+%ld) -> %d\n", path, size, offset, rv);
-  return rv;*/
 }
 
 // Actually write data
@@ -159,9 +140,6 @@ int nufs_write(const char *path, const char *buf, size_t size, off_t offset,
   int rv = storage_write(path, buf, size, offset);
   printf("write(%s, %ld bytes, @+%ld) -> %d\n", path, size, offset, rv);
   return rv;
-  /*int rv = -1;
-  printf("write(%s, %ld bytes, @+%ld) -> %d\n", path, size, offset, rv);
-  return rv;*/
 }
 
 // Update the timestamps on a file or directory.
@@ -170,10 +148,6 @@ int nufs_utimens(const char *path, const struct timespec ts[2]) {
   printf("utimens(%s, [%ld, %ld; %ld %ld]) -> %d\n", path,
     ts[0].tv_sec, ts[0].tv_nsec, ts[1].tv_sec, ts[1].tv_nsec, rv);
   return rv;
-  /*int rv = -1;
-  printf("utimens(%s, [%ld, %ld; %ld %ld]) -> %d\n", path, ts[0].tv_sec,
-         ts[0].tv_nsec, ts[1].tv_sec, ts[1].tv_nsec, rv);
-  return rv;*/
 }
 
 // Extended operations
