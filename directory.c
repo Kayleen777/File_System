@@ -1,3 +1,9 @@
+// Directory manipulation functions.
+//
+// A directory is an inode whose single data block holds an array of 64
+// dirent_t entries. Each entry has a name (up to 48 chars) and an inode
+// number, or inum = -1 if the slot is empty.
+
 #include <string.h>
 #include <stdio.h>
 #include <errno.h>
@@ -8,9 +14,12 @@
 #include "slist.h"
 #include <assert.h>
 
+// forward declaration defined in storage.c
 int path_lookup(const char *path);
 
-// initialize directory
+// Sets up the root directory on a new disk.
+// allocates inode 0, marks it as a directory, and gives it one data block where future 
+// entries will live.
 void directory_init()
 {
 
@@ -38,7 +47,11 @@ void directory_init()
     }
 }
 
-// search directory for given name and return
+// Searches a directory for an entry that matches the given name.
+//
+// di: the inode that the directory searches
+// name: the name to look up
+// returns: the inode number if found, -ENOENT if not
 int directory_lookup(inode_t *di, const char *name)
 {
     dirent_t *entries = blocks_get_block(di->direct[0]);
@@ -53,7 +66,14 @@ int directory_lookup(inode_t *di, const char *name)
     return -ENOENT;
 }
 
-// add new entry to a directory
+
+// Adds a new entry to a directory.
+// assumes the name fits in DIR_NAME_LENGTH(48) chars.
+//
+// di: the directory inode
+// name: the name of the new entry
+// inum: the inode number the entry points to
+// returns: 0 on success, -ENOSPC if directory is full
 int directory_put(inode_t *di, const char *name, int inum)
 {
     dirent_t *entries = blocks_get_block(di->direct[0]);
@@ -71,7 +91,12 @@ int directory_put(inode_t *di, const char *name, int inum)
     return -ENOSPC;
 }
 
-// removes entry from a directory
+// Removes an entry from a directory.
+// doesn't free the target file's inode.
+//
+// di: the directory inode
+// name: the name of the entry to remove
+// returns: 0 on success, -ENOENT if the name's not found
 int directory_delete(inode_t *di, const char *name)
 {
     dirent_t *entries = blocks_get_block(di->direct[0]);
@@ -89,7 +114,11 @@ int directory_delete(inode_t *di, const char *name)
     return -ENOENT;
 }
 
-// return linked list of all entry names in the directory
+// Builds a linked list of names of all directory entries.
+// used by readdir to fill in the directory listing
+//
+// path: the absolute path to the directory
+// returns: an slist of names, or null if the path is not found
 slist_t *directory_list(const char *path)
 {
     int inum = path_lookup(path);
@@ -110,7 +139,7 @@ slist_t *directory_list(const char *path)
     return list;
 }
 
-// print all entries in the directory inode
+// prints all non-empty entries in a directory.
 void print_directory(inode_t *di)
 {
     dirent_t *entries = blocks_get_block(di->direct[0]);

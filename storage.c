@@ -1,3 +1,8 @@
+// This is the storage layer connecting FUSE and inode/directory.
+//
+// All functions take a path string, walks the directory tree to
+// find the right inode, and then does the requested operation.
+
 #include <stdio.h>
 #include <string.h>
 #include <errno.h>
@@ -12,6 +17,10 @@
 #include "slist.h"
 #include <stdint.h>
 
+// Sets up the filesystem.
+// if disk image is fresh, then initialize root.
+//
+// path: the path to the backing disk image file
 void storage_init(const char *path)
 {
     blocks_init(path);
@@ -23,7 +32,11 @@ void storage_init(const char *path)
     }
 }
 
-// return inode number for path
+// Walks the directory tree to find the inode for given path.
+// splits the path on '/' + looks up each component in turn
+//
+// path: the absolute path
+// returns: the inode number or -ENOENT if any component is missing
 int path_lookup(const char *path)
 {
     if (strcmp(path, "/") == 0)
@@ -50,7 +63,12 @@ int path_lookup(const char *path)
     return inum;
 }
 
-// returns storage stats
+// Fills a struct stat with the metadata for given path.
+// used by FUSE's getattr callback
+//
+// path: the absolute path
+// st: the output buffer
+// returns: 0 on success, -ENOENT if path not found
 int storage_stat(const char *path, struct stat *st)
 {
     int inum = path_lookup(path);
@@ -65,6 +83,14 @@ int storage_stat(const char *path, struct stat *st)
     return 0;
 }
 
+// Reads data from a file into given buffer.
+// handles reads that span multiple blocks.
+//
+// path: the absolute path to the file
+// buf: the destination buffer
+// size: the max bytes to read
+// offset: the byte offset into the file to start reading from
+// returns: the number of bytes actually read
 int storage_read(const char *path, char *buf, size_t size, off_t offset)
 {
     int inum = path_lookup(path);
@@ -100,6 +126,14 @@ int storage_read(const char *path, char *buf, size_t size, off_t offset)
     return bytes_read;
 }
 
+// Writes data to a file, growing it if the write extends past the end.
+// handles writes that span multiple blocks.
+//
+// path: the absolute path to the file
+// buf: the source buffer
+// size: the bytes to write
+// offset: the byte offset into the file to start writing at
+// returns: the number of bytes written, or -1 if fail
 int storage_write(const char *path, const char *buf, size_t size, off_t offset)
 {
     int inum = path_lookup(path);
@@ -135,6 +169,11 @@ int storage_write(const char *path, const char *buf, size_t size, off_t offset)
     return bytes_written;
 }
 
+// Grows/shrinks a file to the given size.
+//
+// path: the absolute path to the file
+// size: the new size in bytes
+// returns: 0 on success, -ENOENT if path not found
 int storage_truncate(const char *path, off_t size)
 {
     int inum = path_lookup(path);
@@ -152,6 +191,14 @@ int storage_truncate(const char *path, off_t size)
     }
 }
 
+// Creates a new file or directory at given path.
+// splits path into parent directory + new name, allocates a fresh inode, 
+// adds an entry to the parent's directory listing
+// If mode indicates a directory, it also allocates and initializes its data block.
+//
+// path: the full path for the new entry
+// mode: the file mode bits 
+// returns: 0 on success, -ENOENT/-ENOSPC if fail
 int storage_mknod(const char *path, int mode)
 {
     char parent[256], name[256];
@@ -204,6 +251,11 @@ int storage_mknod(const char *path, int mode)
     return directory_put(parent_node, name, new_inum);
 }
 
+// Removes a file entry from its parent directory.
+// decrement the inode's reference count and frees the inode + blocks when refs reaches 0
+//
+// path: the full path to remove
+// returns: 0 on success, -ENOENT if path not found
 int storage_unlink(const char *path)
 {
     char parent[256], name[256];
@@ -239,6 +291,11 @@ int storage_unlink(const char *path)
     return directory_delete(parent_node, name);
 }
 
+// Moves a file or directory from one path to another.
+//
+// from: the current path
+// to: the new path
+// returns: 0 on success, -ENOENT if either path is invalid
 int storage_rename(const char *from, const char *to)
 {
     int inum = path_lookup(from);
@@ -276,6 +333,14 @@ int storage_rename(const char *from, const char *to)
     storage_unlink(from);
     return 0;
 }
+
+// Stub for utimens. 
+// we don't actually store timestamps in our inodes, so we just verify the path exists 
+// and return success
+//
+// path: the file to "update"
+// ts: ignored
+// returns: 0 on success, -ENOENT if path missing
 int storage_set_time(const char *path, const struct timespec ts[2])
 {
     int inum = path_lookup(path);
@@ -284,6 +349,10 @@ int storage_set_time(const char *path, const struct timespec ts[2])
     return 0;
 }
 
+// Returns a linked list of all entry names in directory.
+//
+// path: the absolute path to the directory
+// returns: the slist of entry names, null if path not found
 slist_t *storage_list(const char *path)
 {
     int inum = path_lookup(path);
