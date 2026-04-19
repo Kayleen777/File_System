@@ -36,9 +36,11 @@ int nufs_readdir(const char *path, void *buf, fuse_fill_dir_t filler,
                  off_t offset, struct fuse_file_info *fi) {
   struct stat st;
   int rv = storage_stat(path, &st);
-  if (rv < 0) return rv;
+  if (rv < 0) {
+    return rv;
+  }
 
-  // list "." first, then every entry from the directory
+  // list "." first and every entry from the directory
   filler(buf, ".", &st, 0);
 
   slist_t *entries = storage_list(path);
