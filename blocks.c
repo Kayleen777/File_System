@@ -58,6 +58,7 @@ void blocks_init(const char *image_path) {
   // block 0 stores the block bitmap and the inode bitmap
   void *bbm = get_blocks_bitmap();
   bitmap_put(bbm, 0, 1);
+  bitmap_put(bbm, 1, 1);
 }
 
 // Close the disk image.
@@ -85,7 +86,7 @@ void *get_inode_bitmap() {
 int alloc_block() {
   void *bbm = get_blocks_bitmap();
 
-  for (int ii = 1; ii < BLOCK_COUNT; ++ii) {
+  for (int ii = 12; ii < BLOCK_COUNT; ++ii) {
     if (!bitmap_get(bbm, ii)) {
       bitmap_put(bbm, ii, 1);
       printf("+ alloc_block() -> %d\n", ii);

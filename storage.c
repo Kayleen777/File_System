@@ -242,9 +242,13 @@ int storage_unlink(const char *path)
 int storage_rename(const char *from, const char *to)
 {
     int inum = path_lookup(from);
-    if (inum < 0)
+    if (inum < 0) {
         return -ENOENT;
+    }
 
+    inode_t *node = get_inode(inum);
+    node->refs++;
+    
     // add new entry
     char parent[256], name[256];
     const char *last_slash = strrchr(to, '/');
@@ -266,6 +270,7 @@ int storage_rename(const char *from, const char *to)
 
     inode_t *parent_node = get_inode(parent_inum);
     directory_put(parent_node, name, inum);
+
 
     // remove old entry
     storage_unlink(from);
