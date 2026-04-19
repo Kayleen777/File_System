@@ -53,11 +53,11 @@ int nufs_readdir(const char *path, void *buf, fuse_fill_dir_t filler,
     struct stat child_st;
     storage_stat(child_path, &child_st);
     filler(buf, cur->data, &child_st, 0);
-}
-slist_free(entries);
+  }
+  slist_free(entries);
 
-printf("readdir(%s) -> %d\n", path, rv);
-return 0;
+  printf("readdir(%s) -> %d\n", path, rv);
+  return 0;
 }
 
 // mknod makes a filesystem object like a file or directory
