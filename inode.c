@@ -49,7 +49,7 @@ int alloc_inode()
 // also frees the indirect block itself if allocated
 //
 // inum: the inode number to freevoid free_inode
-{
+void free_inode(int inum) {
     inode_t *node = get_inode(inum);
 
     // free direct blocks

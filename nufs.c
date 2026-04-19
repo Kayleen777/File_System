@@ -16,8 +16,8 @@
 // implementation for: man 2 access
 int nufs_access(const char *path, int mask) {
   // always allow access as permissions aren't enforced in here
-    printf("access(%s, %04o) -> 0\n", path, mask);
-    return 0;
+  printf("access(%s, %04o) -> 0\n", path, mask);
+  return 0;
 }
 
 // Gets an object's attributes (type, permissions, size, etc).
