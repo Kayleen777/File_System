@@ -21,13 +21,11 @@
 // if disk image is fresh, then initialize root.
 //
 // path: the path to the backing disk image file
-void storage_init(const char *path)
-{
+void storage_init(const char *path) {
     blocks_init(path);
 
     inode_t *root = get_inode(0);
-    if (root->mode == 0)
-    {
+    if (root->mode == 0) {
         directory_init();
     }
 }
@@ -37,10 +35,8 @@ void storage_init(const char *path)
 //
 // path: the absolute path
 // returns: the inode number or -ENOENT if any component is missing
-int path_lookup(const char *path)
-{
-    if (strcmp(path, "/") == 0)
-    {
+int path_lookup(const char *path) {
+    if (strcmp(path, "/") == 0) {
         return 0;
     }
 
@@ -48,12 +44,10 @@ int path_lookup(const char *path)
     slist_t *parts = slist_explode(path + 1, '/');
     int inum = 0;
 
-    for (slist_t *cur = parts; cur != NULL; cur = cur->next)
-    {
+    for (slist_t *cur = parts; cur != NULL; cur = cur->next) {
         inode_t *node = get_inode(inum);
         inum = directory_lookup(node, cur->data);
-        if (inum < 0)
-        {
+        if (inum < 0) {
             slist_free(parts);
             return -ENOENT;
         }
@@ -69,11 +63,11 @@ int path_lookup(const char *path)
 // path: the absolute path
 // st: the output buffer
 // returns: 0 on success, -ENOENT if path not found
-int storage_stat(const char *path, struct stat *st)
-{
+int storage_stat(const char *path, struct stat *st) {
     int inum = path_lookup(path);
-    if (inum < 0)
+    if (inum < 0) {
         return -ENOENT;
+    }
 
     inode_t *node = get_inode(inum);
     st->st_mode = node->mode;
@@ -91,32 +85,31 @@ int storage_stat(const char *path, struct stat *st)
 // size: the max bytes to read
 // offset: the byte offset into the file to start reading from
 // returns: the number of bytes actually read
-int storage_read(const char *path, char *buf, size_t size, off_t offset)
-{
+int storage_read(const char *path, char *buf, size_t size, off_t offset) {
     int inum = path_lookup(path);
-    if (inum < 0)
+    if (inum < 0) {
         return -ENOENT;
+    }
 
     inode_t *node = get_inode(inum);
 
-    if (offset >= node->size)
+    if (offset >= node->size) {
         return 0;
-    if (offset + size > node->size)
-    {
+    }
+        
+    if (offset + size > node->size) {
         size = node->size - offset;
     }
 
     int bytes_read = 0;
-    while (bytes_read < (int)size)
-    {
+    while (bytes_read < (int)size) {
         int file_bnum = (offset + bytes_read) / BLOCK_SIZE;
         int block_off = (offset + bytes_read) % BLOCK_SIZE;
         int disk_bnum = inode_get_bnum(node, file_bnum);
 
         uint8_t *block = blocks_get_block(disk_bnum);
         int to_copy = BLOCK_SIZE - block_off;
-        if (to_copy > (int)size - bytes_read)
-        {
+        if (to_copy > (int)size - bytes_read) {
             to_copy = size - bytes_read;
         }
 
@@ -134,32 +127,30 @@ int storage_read(const char *path, char *buf, size_t size, off_t offset)
 // size: the bytes to write
 // offset: the byte offset into the file to start writing at
 // returns: the number of bytes written, or -1 if fail
-int storage_write(const char *path, const char *buf, size_t size, off_t offset)
-{
+int storage_write(const char *path, const char *buf, size_t size, off_t offset) {
     int inum = path_lookup(path);
-    if (inum < 0)
+    if (inum < 0) {
         return -ENOENT;
+    }
 
     inode_t *node = get_inode(inum);
 
-    if (offset + size > node->size)
-    {
+    if (offset + size > node->size) {
         int rv = grow_inode(node, offset + size);
-        if (rv < 0)
+        if (rv < 0) {
             return rv;
+        }
     }
 
     int bytes_written = 0;
-    while (bytes_written < (int)size)
-    {
+    while (bytes_written < (int)size) {
         int file_bnum = (offset + bytes_written) / BLOCK_SIZE;
         int block_off = (offset + bytes_written) % BLOCK_SIZE;
         int disk_bnum = inode_get_bnum(node, file_bnum);
 
         uint8_t *block = blocks_get_block(disk_bnum);
         int to_copy = BLOCK_SIZE - block_off;
-        if (to_copy > (int)size - bytes_written)
-        {
+        if (to_copy > (int)size - bytes_written) {
             to_copy = size - bytes_written;
         }
 
@@ -174,19 +165,17 @@ int storage_write(const char *path, const char *buf, size_t size, off_t offset)
 // path: the absolute path to the file
 // size: the new size in bytes
 // returns: 0 on success, -ENOENT if path not found
-int storage_truncate(const char *path, off_t size)
-{
+int storage_truncate(const char *path, off_t size) {
     int inum = path_lookup(path);
-    if (inum < 0)
+    if (inum < 0) {
         return -ENOENT;
+    }
 
     inode_t *node = get_inode(inum);
-    if (size > node->size)
-    {
+    if (size > node->size) {
         return grow_inode(node, size);
-    }
-    else
-    {
+
+    } else {
         return shrink_inode(node, size);
     }
 }
@@ -199,17 +188,14 @@ int storage_truncate(const char *path, off_t size)
 // path: the full path for the new entry
 // mode: the file mode bits 
 // returns: 0 on success, -ENOENT/-ENOSPC if fail
-int storage_mknod(const char *path, int mode)
-{
+int storage_mknod(const char *path, int mode) {
     char parent[256], name[256];
 
     const char *last_slash = strrchr(path, '/');
-    if (last_slash == path)
-    {
+    if (last_slash == path) {
         strncpy(parent, "/", 256);
-    }
-    else
-    {
+
+    } else {
         int len = last_slash - path;
         strncpy(parent, path, len);
         parent[len] = '\0';
@@ -217,30 +203,32 @@ int storage_mknod(const char *path, int mode)
     strncpy(name, last_slash + 1, 256);
 
     int parent_inum = path_lookup(parent);
-    if (parent_inum < 0)
+    if (parent_inum < 0) {
         return -ENOENT;
-
+    }
+        
     // allocate new inode
     int new_inum = alloc_inode();
-    if (new_inum < 0)
+    if (new_inum < 0) {
         return -ENOSPC;
-
+    }
+        
     inode_t *node = get_inode(new_inum);
     node->mode = mode;
 
-    if (mode & 040000)
-    {
+    if (mode & 040000) {
         int bnum = alloc_block();
-        if (bnum < 0)
+        if (bnum < 0) {
             return -ENOSPC;
+        }
+
         node->direct[0] = bnum;
         node->block = 1;
         node->size = BLOCK_SIZE;
 
         // init empty entries
         dirent_t *entries = blocks_get_block(bnum);
-        for (int i = 0; i < 64; i++)
-        {
+        for (int i = 0; i < 64; i++) {
             entries[i].inum = -1;
             memset(entries[i].name, 0, DIR_NAME_LENGTH);
         }
@@ -256,34 +244,33 @@ int storage_mknod(const char *path, int mode)
 //
 // path: the full path to remove
 // returns: 0 on success, -ENOENT if path not found
-int storage_unlink(const char *path)
-{
+int storage_unlink(const char *path) {
     char parent[256], name[256];
     const char *last_slash = strrchr(path, '/');
-    if (last_slash == path)
-    {
+    if (last_slash == path) {
         strncpy(parent, "/", 256);
-    }
-    else
-    {
+
+    } else {
         int len = last_slash - path;
         strncpy(parent, path, len);
         parent[len] = '\0';
     }
+
     strncpy(name, last_slash + 1, 256);
 
     int parent_inum = path_lookup(parent);
-    if (parent_inum < 0)
+    if (parent_inum < 0) {
         return -ENOENT;
+    }
 
     int inum = path_lookup(path);
-    if (inum < 0)
+    if (inum < 0) {
         return -ENOENT;
+    }
 
     inode_t *node = get_inode(inum);
     node->refs--;
-    if (node->refs <= 0)
-    {
+    if (node->refs <= 0) {
         free_inode(inum);
     }
 
@@ -296,8 +283,7 @@ int storage_unlink(const char *path)
 // from: the current path
 // to: the new path
 // returns: 0 on success, -ENOENT if either path is invalid
-int storage_rename(const char *from, const char *to)
-{
+int storage_rename(const char *from, const char *to) {
     int inum = path_lookup(from);
     if (inum < 0) {
         return -ENOENT;
@@ -309,12 +295,9 @@ int storage_rename(const char *from, const char *to)
     // add new entry
     char parent[256], name[256];
     const char *last_slash = strrchr(to, '/');
-    if (last_slash == to)
-    {
+    if (last_slash == to) {
         strncpy(parent, "/", 256);
-    }
-    else
-    {
+    } else {
         int len = last_slash - to;
         strncpy(parent, to, len);
         parent[len] = '\0';
@@ -322,12 +305,12 @@ int storage_rename(const char *from, const char *to)
     strncpy(name, last_slash + 1, 256);
 
     int parent_inum = path_lookup(parent);
-    if (parent_inum < 0)
+    if (parent_inum < 0) {
         return -ENOENT;
+    } 
 
     inode_t *parent_node = get_inode(parent_inum);
     directory_put(parent_node, name, inum);
-
 
     // remove old entry
     storage_unlink(from);
@@ -341,11 +324,12 @@ int storage_rename(const char *from, const char *to)
 // path: the file to "update"
 // ts: ignored
 // returns: 0 on success, -ENOENT if path missing
-int storage_set_time(const char *path, const struct timespec ts[2])
-{
+int storage_set_time(const char *path, const struct timespec ts[2]) {
     int inum = path_lookup(path);
-    if (inum < 0)
+    if (inum < 0) {
         return -ENOENT;
+    }
+        
     return 0;
 }
 
@@ -353,20 +337,18 @@ int storage_set_time(const char *path, const struct timespec ts[2])
 //
 // path: the absolute path to the directory
 // returns: the slist of entry names, null if path not found
-slist_t *storage_list(const char *path)
-{
+slist_t *storage_list(const char *path) {
     int inum = path_lookup(path);
-    if (inum < 0)
+    if (inum < 0) {
         return NULL;
-
+    }
+        
     inode_t *di = get_inode(inum);
     dirent_t *entries = blocks_get_block(di->direct[0]);
 
     slist_t *list = NULL;
-    for (int i = 0; i < 64; i++)
-    {
-        if (entries[i].inum != -1)
-        {
+    for (int i = 0; i < 64; i++) {
+        if (entries[i].inum != -1) {
             list = slist_cons(entries[i].name, list);
         }
     }
