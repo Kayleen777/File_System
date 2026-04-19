@@ -18,7 +18,7 @@
 #include <stdint.h>
 
 // Sets up the filesystem.
-// if disk image is fresh, then initialize root.
+// if disk image is fresh, then initialize root
 //
 // path: the path to the backing disk image file
 void storage_init(const char *path) {
@@ -31,7 +31,7 @@ void storage_init(const char *path) {
 }
 
 // Walks the directory tree to find the inode for given path.
-// splits the path on '/' + looks up each component in turn
+// splits the path + looks up each component
 //
 // path: the absolute path
 // returns: the inode number or -ENOENT if any component is missing
@@ -58,7 +58,6 @@ int path_lookup(const char *path) {
 }
 
 // Fills a struct stat with the metadata for given path.
-// used by FUSE's getattr callback
 //
 // path: the absolute path
 // st: the output buffer
@@ -78,7 +77,7 @@ int storage_stat(const char *path, struct stat *st) {
 }
 
 // Reads data from a file into given buffer.
-// handles reads that span multiple blocks.
+// handles reads that span multiple blocks
 //
 // path: the absolute path to the file
 // buf: the destination buffer
@@ -120,7 +119,7 @@ int storage_read(const char *path, char *buf, size_t size, off_t offset) {
 }
 
 // Writes data to a file, growing it if the write extends past the end.
-// handles writes that span multiple blocks.
+// handles writes that span multiple blocks
 //
 // path: the absolute path to the file
 // buf: the source buffer
@@ -181,9 +180,7 @@ int storage_truncate(const char *path, off_t size) {
 }
 
 // Creates a new file or directory at given path.
-// splits path into parent directory + new name, allocates a fresh inode, 
-// adds an entry to the parent's directory listing
-// If mode indicates a directory, it also allocates and initializes its data block.
+// if mode indicates a directory, it allocates + initializes data block
 //
 // path: the full path for the new entry
 // mode: the file mode bits 
@@ -194,7 +191,6 @@ int storage_mknod(const char *path, int mode) {
     const char *last_slash = strrchr(path, '/');
     if (last_slash == path) {
         strncpy(parent, "/", 256);
-
     } else {
         int len = last_slash - path;
         strncpy(parent, path, len);
@@ -205,8 +201,7 @@ int storage_mknod(const char *path, int mode) {
     int parent_inum = path_lookup(parent);
     if (parent_inum < 0) {
         return -ENOENT;
-    }
-        
+    } 
     // allocate new inode
     int new_inum = alloc_inode();
     if (new_inum < 0) {
@@ -221,7 +216,6 @@ int storage_mknod(const char *path, int mode) {
         if (bnum < 0) {
             return -ENOSPC;
         }
-
         node->direct[0] = bnum;
         node->block = 1;
         node->size = BLOCK_SIZE;
@@ -239,8 +233,7 @@ int storage_mknod(const char *path, int mode) {
     return directory_put(parent_node, name, new_inum);
 }
 
-// Removes a file entry from its parent directory.
-// decrement the inode's reference count and frees the inode + blocks when refs reaches 0
+// Removes a file entry from parent directory.
 //
 // path: the full path to remove
 // returns: 0 on success, -ENOENT if path not found
@@ -317,9 +310,8 @@ int storage_rename(const char *from, const char *to) {
     return 0;
 }
 
-// Stub for utimens. 
-// we don't actually store timestamps in our inodes, so we just verify the path exists 
-// and return success
+
+// Verify if the path exists and return success.
 //
 // path: the file to "update"
 // ts: ignored

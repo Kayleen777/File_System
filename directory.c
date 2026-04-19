@@ -1,8 +1,7 @@
-// Directory manipulation functions.
+// Directory functions
 //
-// A directory is an inode whose single data block holds an array of 64
-// dirent_t entries. Each entry has a name (up to 48 chars) and an inode
-// number, or inum = -1 if the slot is empty.
+// A directory is an inode whose single data block holds an array of 64 dirent_t entries. 
+// Each entry has a name + an inode number or inum = -1 if slot is empty
 
 #include <string.h>
 #include <stdio.h>
