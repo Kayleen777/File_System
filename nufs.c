@@ -14,22 +14,10 @@
 #include "storage.h"
 
 // implementation for: man 2 access
-// Checks if a file exists.
 int nufs_access(const char *path, int mask) {
+  // always allow access as permissions aren't enforced in here
     printf("access(%s, %04o) -> 0\n", path, mask);
     return 0;
-
-  /*int rv = 0;
-
-  // Only the root directory and our simulated file are accessible for now...
-  if (strcmp(path, "/") == 0 || strcmp(path, "/hello.txt") == 0) {
-    rv = 0;
-  } else { // ...others do not exist
-    rv = -ENOENT;
-  }
-
-  printf("access(%s, %04o) -> %d\n", path, mask, rv);
-  return rv;*/
 }
 
 // Gets an object's attributes (type, permissions, size, etc).
@@ -40,26 +28,6 @@ int nufs_getattr(const char *path, struct stat *st) {
   printf("getattr(%s) -> (%d) {mode: %04o, size: %ld}\n", 
     path, rv, st->st_mode, st->st_size);
   return rv;
-  /*int rv = 0;
-
-  // Return some metadata for the root directory...
-  if (strcmp(path, "/") == 0) {
-    st->st_mode = 040755; // directory
-    st->st_size = 0;
-    st->st_uid = getuid();
-  }
-  // ...and the simulated file...
-  else if (strcmp(path, "/hello.txt") == 0) {
-    st->st_mode = 0100644; // regular file
-    st->st_size = 6;
-    st->st_uid = getuid();
-  } 
-  else { // ...other files do not exist on this filesystem
-    rv = -ENOENT;
-  }
-  printf("getattr(%s) -> (%d) {mode: %04o, size: %ld}\n", path, rv, st->st_mode,
-         st->st_size);
-  return rv;*/
 }
 
 // implementation for: man 2 readdir
@@ -70,10 +38,12 @@ int nufs_readdir(const char *path, void *buf, fuse_fill_dir_t filler,
   int rv = storage_stat(path, &st);
   if (rv < 0) return rv;
 
+  // list "." first, then every entry from the directory
   filler(buf, ".", &st, 0);
 
   slist_t *entries = storage_list(path);
   for (slist_t *cur = entries; cur != NULL; cur = cur->next) {
+    // build full path to stat each entry
     char child_path[256];
     if (strcmp(path, "/") == 0) {
       snprintf(child_path, 256, "/%s", cur->data);
@@ -88,20 +58,6 @@ slist_free(entries);
 
 printf("readdir(%s) -> %d\n", path, rv);
 return 0;
-  /*struct stat st;
-  int rv;
-
-  rv = nufs_getattr("/", &st);
-  assert(rv == 0);
-
-  filler(buf, ".", &st, 0);
-
-  rv = nufs_getattr("/hello.txt", &st);
-  assert(rv == 0);
-  filler(buf, "hello.txt", &st, 0);
-
-  printf("readdir(%s) -> %d\n", path, rv);
-  return 0;*/
 }
 
 // mknod makes a filesystem object like a file or directory
@@ -112,9 +68,6 @@ int nufs_mknod(const char *path, mode_t mode, dev_t rdev) {
   int rv = storage_mknod(path, mode);
   printf("mknod(%s, %04o) -> %d\n", path, mode, rv);
   return rv;
-  /*int rv = -1;
-  printf("mknod(%s, %04o) -> %d\n", path, mode, rv);
-  return rv;*/
 }
 
 // most of the following callbacks implement

@@ -6,14 +6,20 @@
 #include <unistd.h>
 #include <stdint.h>
 
-// return a pointer at the location of inode
+// returns a pointer to the inode at the given index
+//
+// inum: the inode number
+// returns: pointer into disk image
 inode_t *get_inode(int inum)
 {
     uint8_t *base = blocks_get_block(1);
     return (inode_t *)(base + inum * sizeof(inode_t));
 }
 
-// initialize all fields and return inode number
+// finds a free inode and marks as used in the bitmap
+// initializes its fields
+//
+// returns: inode number on success, -1 if no free inodes
 int alloc_inode()
 {
     void *ibm = get_inode_bitmap();
@@ -39,8 +45,10 @@ int alloc_inode()
     return -1;
 }
 
-// free all of the data blocks that inode points to
-void free_inode(int inum)
+// releases inode and all the data blocks it points to
+// also frees the indirect block itself if allocated
+//
+// inum: the inode number to freevoid free_inode
 {
     inode_t *node = get_inode(inum);
 
@@ -74,7 +82,11 @@ void free_inode(int inum)
     printf("+ free_inode(%d)\n", inum);
 }
 
-// return disk block number
+// changes block number in file to the actual disk block number
+//
+// node: pointer to the inode
+// file_bnum: block of the file wanted
+// returns: the disk block number
 int inode_get_bnum(inode_t *node, int file_bnum)
 {
     if (file_bnum < 11)
@@ -87,7 +99,12 @@ int inode_get_bnum(inode_t *node, int file_bnum)
     return table[indirect_idx];
 }
 
-// increases inode size
+// allocates more blocks so the file hold given number of bytes
+// allocates the indirect block only when need block 11+
+//
+// node: inode to grow
+// size: new file size in bytes
+// returns: 0 on success, -1 if we ran out of blocks
 int grow_inode(inode_t *node, int size)
 {
     int needed = bytes_to_blocks(size);
@@ -134,7 +151,12 @@ int grow_inode(inode_t *node, int size)
     return 0;
 }
 
-// truncate and free blocks in the inode
+// frees blocks from end of file to shrink to the given size
+// also frees indirect block if direct only
+//
+// node: inode to shrink
+// size: new smaller file size in bytes
+// returns: 0 on success
 int shrink_inode(inode_t *node, int size)
 {
     int needed = bytes_to_blocks(size);
@@ -166,7 +188,7 @@ int shrink_inode(inode_t *node, int size)
     return 0;
 }
 
-// print inode
+// prints inode's fields and block pointers
 void print_inode(inode_t *node)
 {
     printf("inode: mode=%o size=%d block=%d refs=%d\n",
